@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Apple3D · Splats</title>
+<link rel="stylesheet" href="/src/style.css">
+<style>body { background: #11161a; } #info { position: fixed; top: 12px; left: 12px; width: 300px; max-width: calc(100vw - 24px); background: var(--bg); border-radius: 10px; padding: 10px 14px; } #info a { color: var(--on); }</style>
+</head>
+<body>
+<canvas id="c" aria-label="Árboles dibujados como splats"></canvas>
+<div id="info"><h1>Árboles como splats</h1>
+<p class="note">Cada punto LiDAR se dibuja como una elipse orientada según la superficie que lo rodea. El color sale de la intensidad, no de una cámara: este escaneo no tiene fotos.</p>
+<div class="row"><select id="tree" aria-label="Árboles"></select><input id="size" type="range" min="0.4" max="2.5" step="0.1" value="1" aria-label="Tamaño"></div>
+<p class="note" id="stats" role="status">Cargando…</p><p class="note"><a href="./index.html">Volver a la parcela</a></p></div>
+<script type="module" src="/src/splats.js"></script>
+</body>
+</html>

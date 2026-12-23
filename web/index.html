@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14181a">
+<meta name="robots" content="noindex">
+<title>Apple3D · Gimenells</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='18' r='11' fill='%23c4392f'/%3E%3Cpath d='M16 8c0-3 2-5 5-5' stroke='%235b8c3a' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<canvas id="c" aria-label="Vista 3D de la fila de manzanos"></canvas>
+
+<header>
+  <div><h1>Apple3D</h1><p>IRTA, Gimenells · escaneo del 14-11-2024</p></div>
+  <div class="seg" id="view" role="group" aria-label="Vista">
+    <button data-v="3d" aria-pressed="true">3D</button><button data-v="2d" aria-pressed="false">Plano</button><button data-v="cabina" aria-pressed="false">Vehículo</button>
+  </div>
+  <button id="toggle" class="icon" aria-label="Panel" aria-expanded="true">☰</button>
+</header>
+
+<aside id="panel">
+  <section>
+    <h2>Color de la nube</h2>
+    <div class="seg wrap" id="mode" role="group" aria-label="Color de la nube">
+      <button data-m="natural" aria-pressed="true">Natural</button><button data-m="height" aria-pressed="false">Altura</button>
+      <button data-m="intensity" aria-pressed="false">Intensidad</button><button data-m="tree" aria-pressed="false">Árbol</button><button data-m="light" aria-pressed="false">Luz</button>
+    </div>
+    <div id="legend" hidden><i></i><span id="l0"></span><span id="l1"></span></div>
+  </section>
+  <section>
+    <h2>Comparar</h2>
+    <label><input type="checkbox" id="s_cloud" checked> <b class="k" style="--k:#8fae4c"></b>Nube corregida</label>
+    <label><input type="checkbox" id="s_thesis"> <b class="k" style="--k:#e4572e"></b>Fórmula del TFG (2025)</label>
+    <label><input type="checkbox" id="s_ref"> <b class="k" style="--k:#4cc3ff"></b>Posiciones de Viametris</label>
+    <p class="note" id="cmp"></p>
+  </section>
+  <section>
+    <h2>Capas</h2>
+    <label><input type="checkbox" id="s_skel"> Esqueleto de los árboles</label>
+    <label><input type="checkbox" id="s_ctx" checked> Entorno (LiDAR ICGC)</label>
+    <label><input type="checkbox" id="s_plot" checked> Recinto SIGPAC</label>
+    <label><input type="checkbox" id="s_track" checked> Recorrido del vehículo</label>
+  </section>
+  <section>
+    <h2>Recorrido</h2>
+    <div class="row"><button id="play" class="icon" aria-label="Reproducir">▶</button><input type="range" id="time" min="0" max="1" step="0.001" value="0" aria-label="Instante del recorrido"><output id="tout">0 s</output></div>
+    <label><input type="checkbox" id="reveal"> Mostrar solo lo ya escaneado</label>
+  </section>
+  <section>
+    <h2>Luz directa</h2>
+    <div class="row"><select id="day" aria-label="Día"></select><input type="range" id="hour" min="0" max="10" step="1" aria-label="Hora"><output id="hout"></output></div>
+    <p class="note" id="sun"></p>
+  </section>
+  <section class="foot"><p id="stats"></p><p><a href="./splats.html">Vista con splats (Spark)</a></p><p>Ortofoto y terreno: © ICGC (CC BY 4.0). Recintos: SIGPAC, FEGA.</p></section>
+</aside>
+
+<article id="card" hidden aria-live="polite"></article>
+<div id="mlabel" role="status" hidden></div>
+<div id="tools"><button id="measure" class="icon" aria-label="Medir distancia" aria-pressed="false" title="Medir (M)">⟷</button><button id="zin" class="icon" aria-label="Acercar">+</button><button id="zout" class="icon" aria-label="Alejar">−</button><button id="north" class="icon" aria-label="Orientar al norte">N</button><button id="fit" class="icon" aria-label="Encuadrar la fila">⤢</button></div>
+<div id="scale"><i></i><span></span></div>
+<div id="load" role="status"><p>Cargando la parcela…</p><progress max="1" value="0"></progress></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
