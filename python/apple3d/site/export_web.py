@@ -71,25 +71,27 @@ def chunks(xyz: np.ndarray, a: np.ndarray, b: np.ndarray, along: np.ndarray, siz
     return {'file': path.name, 'points': len(xyz), 'min': lo.tolist(), 'scale': scale, 'chunks': meta}
 
 
-def thesis_cloud(track: str, sensor: str, n: int) -> np.ndarray:
-    """The thesis formula (y-left sensor with clockwise heading) on the same data, with the heading aligned to the GNSS."""
+def thesis_cloud(track: str, sensor: str, n: int, frame: segment.RowFrame, ground: float) -> np.ndarray:
+    """The measured row placed by the thesis formula (y-left sensor with clockwise heading), heading aligned to the GNSS."""
     cfg = SENSORS[sensor]
     lidar = io.load_lidar(ROOT / 'data' / 'cache' / f'{sensor}_{track}')
     src = ROOT / 'data' / sensor / track
     traj = trajectory.build(io.read_gnss(src / f'gnss_{track}.txt'), io.read_imu(src / f'imu_{track}.txt'))
-    step = max(1, len(lidar.scan) // (3 * n))
+    step = max(1, len(lidar.scan) // (12 * n))
     x, t = np.array(lidar.xyz[::step], np.float64), lidar.scan_t[np.array(lidar.scan[::step])]
     k = (np.linalg.norm(x, axis=1) < 4) & (np.linalg.norm(x, axis=1) > 1) & (t > traj.t[0] + 9) & (t < traj.t[-1])
-    x, t = (x[k] + cfg['lever']) * [1, -1, 1], t[k]
+    x, t = x[k] + cfg['lever'], t[k]
     f = lambda v: np.interp(t, traj.t, v)
-    return transform.world_from_body(0, f(traj.pitch), f(traj.heading)).apply(x) + np.column_stack([f(traj.pos[:, i]) for i in range(3)])
+    rot, pos = transform.world_from_body(0, f(traj.pitch), f(traj.heading)), np.column_stack([f(traj.pos[:, i]) for i in range(3)])
+    true = rot.apply(x) + pos  # correct side: selects the points that belong to the measured row
+    row = (np.abs(frame.to_row(true)[:, 1]) < 0.6) & (true[:, 2] > ground + 0.3)
+    return rot[row].apply(x[row] * [1, -1, 1]) + pos[row]
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--results', default=ROOT / 'results' / 'apple3d', type=Path)
     p.add_argument('--reference', default=ROOT / 'Viametris.txt', type=Path)
-    p.add_argument('--voxel', type=float, default=0.03, help='voxel for points outside the measured trees (m)')
     a = p.parse_args()
     out = ROOT / 'web' / 'public' / 'data'
     out.mkdir(parents=True, exist_ok=True)
@@ -110,34 +112,18 @@ def main() -> None:
     dz = float(np.median(te[:, 2] - ground(te[:, 0], te[:, 1])))
     frame = segment.RowFrame(np.array(trees['row']['origin']), np.array(trees['row']['direction']))
 
-    # Measured trees at full detail; everything else voxelised.
+    # Only the measured row: no opposite row, alley soil, posts or wires.
     tr = np.load(a.results / 'trees.npz')
-    tx, ti, tid = tr['xyz'], tr['intensity'], tr['tree']
-    full = np.load(a.results / 'ouster_go_refined.npz')
-    fx, fi = full['xyz'], full['intensity']
-    sub = slice(None, None, 3)
-    fx, fi = fx[sub], fi[sub]
-    k = segment.voxel_unique(fx - fx.min(0), a.voxel)
-    fx, fi = fx[k], fi[k]
-    cells = lambda q: np.floor((q - [o[0], o[1], 0]) / 0.04).astype(np.int64) @ np.array([1, 100003, 10000600009])
-    keep = ~np.isin(cells(fx), np.unique(cells(tx)))
-    xyz = np.vstack((tx, fx[keep]))
-    inten = np.r_[ti, fi[keep]]
-    ids = np.r_[tid, np.zeros(keep.sum(), int)]
+    own = tr['tree'] > 0  # the row's end posts belong to no tree
+    tx, tid = tr['xyz'][own], tr['tree'][own]
     # Log scale: reflectance spans three orders of magnitude.
-    lv = np.log1p(inten)
+    lv = np.log1p(tr['intensity'][own])
     q = np.percentile(lv, [2, 98])
     iv = np.clip((lv - q[0]) / (q[1] - q[0]) * 255, 0, 255)
-    cloud = chunks(view(xyz[:, 0], xyz[:, 1], xyz[:, 2] - dz), iv, ids, frame.to_row(xyz)[:, 0], 5.0, out / 'cloud.bin')
+    cloud = chunks(view(tx[:, 0], tx[:, 1], tx[:, 2] - dz), iv, tid, frame.to_row(tx)[:, 0], 5.0, out / 'cloud.bin')
 
-    th = thesis_cloud('go', 'ouster', 700_000)
+    th = thesis_cloud('go', 'ouster', 700_000, frame, float(np.median(te[:, 2])))
     thesis = chunks(view(th[:, 0], th[:, 1], th[:, 2] - dz), np.full(len(th), 128), np.zeros(len(th)), frame.to_row(th)[:, 0], 10.0, out / 'thesis.bin')
-
-    # Surroundings from the ICGC flight: vegetation and buildings outside the scanned rows.
-    s = ctx[np.isin(ctx[:, 3], (3, 4, 5, 6))]
-    sc = frame.to_row(s)
-    s = s[~((sc[:, 0] > -6) & (sc[:, 0] < 78) & (np.abs(sc[:, 1] - 2) < 3))]
-    context = chunks(view(s[:, 0], s[:, 1], s[:, 2]), s[:, 3], np.zeros(len(s)), s[:, 0], 65.0, out / 'context.bin')
 
     # Light: 5 cm voxels of the measured trees.
     vox, idx = np.unique(np.floor((tx - [o[0], o[1], 0]) / 0.05).astype(np.int64), axis=0, return_index=True)
@@ -163,8 +149,6 @@ def main() -> None:
         'campaigns': [{'id': '2024-11-14', 'date': '2024-11-14', 'sensor': 'Ouster OS0-128', 'values': {
             str(t['id']): {**t['features'], 'canopy_volume': t['canopy_volume']} for t in trees['trees']}}]}))
 
-    tj = json.loads((a.results / 'ouster_go_trajectory.json').read_text())
-    e = np.array(tj['enu'])
     sig = json.loads((SITE / 'sigpac.geojson').read_text())
     from pyproj import Transformer
     to = Transformer.from_crs(4326, 25831, always_xy=True)
@@ -179,10 +163,9 @@ def main() -> None:
     (out / 'site.json').write_text(json.dumps({
         **site, 'lonlat': [round(v, 6) for v in lonlat], 'base': base, 'vertical_shift': round(dz, 3),
         'terrain': {'nx': z.shape[1], 'nz': z.shape[0], 'step': STEP, 'x0': b['x0'] - o[0], 'z0': o[1] - b['y1'], 'scale': 0.001},
-        'far_margin': 600, 'cloud': cloud, 'thesis': thesis, 'context': context, 'plots': plots,
-        'trajectory': {'t': tj['t'], 'pos': view(e[:, 0], e[:, 1], e[:, 2] - dz).round(3).tolist(), 'heading': tj['heading'], 'speed': tj['speed']}}))
-    print(f'cloud {cloud["points"]:,} points ({(out / "cloud.bin").stat().st_size / 1e6:.0f} MB), thesis {thesis["points"]:,}, '
-          f'surroundings {context["points"]:,}; vertical shift {dz:.3f} m')
+        'far_margin': 600, 'cloud': cloud, 'thesis': thesis, 'plots': plots}))
+    print(f'cloud {cloud["points"]:,} points ({(out / "cloud.bin").stat().st_size / 1e6:.0f} MB), thesis {thesis["points"]:,}; '
+          f'vertical shift {dz:.3f} m')
 
 
 if __name__ == '__main__':

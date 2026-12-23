@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.ndimage import gaussian_filter1d, uniform_filter
+from scipy.ndimage import gaussian_filter1d, label, uniform_filter
 from scipy.signal import find_peaks
 
 
@@ -136,3 +136,71 @@ def structure_mask(p: NDArray, wire_levels: tuple[float, ...] | None = None) -> 
         foliage = np.bincount(slot[near][(np.abs(dh) > 0.05) & (np.abs(dh) < 0.13)], minlength=n)
         mask[near[(np.abs(dh) < 0.06) & (dc < 0.10) & (foliage[slot[near]] < 25)]] = True
     return mask
+
+
+def stake_mask(p: NDArray, width: float = 0.19, min_length: float = 0.25, above: float = 1.2, layer: float = 0.05) -> NDArray[np.bool_]:
+    """True for the bare part of the training stakes: thin vertical columns with no foliage around.
+
+    Each 5 cm layer is split into connected patches seen from above. A patch
+    narrower than ``width`` in both directions that repeats at the same place for
+    ``min_length`` is a stake. Lower layers are skipped: trunks look the same.
+    """
+    mask = np.zeros(len(p), bool)
+    high = np.flatnonzero(p[:, 2] > above)
+    if not len(high):
+        return mask
+    cell = 0.03
+    q = p[high]
+    z = np.floor((q[:, 2] - above) / layer).astype(int)
+    i, j = (np.floor((q[:, k] - q[:, k].min()) / cell).astype(int) for k in (0, 1))
+    open_tracks: list[list] = []  # [centre, last layer, point indices per layer]
+    done: list[list] = []
+    order = np.argsort(z, kind='stable')
+    cuts = np.searchsorted(z[order], np.arange(z.max() + 2))
+    for lay in range(z.max() + 1):
+        m = order[cuts[lay]:cuts[lay + 1]]
+        if not len(m):
+            continue
+        grid = np.zeros((i.max() + 1, j.max() + 1), bool)
+        grid[i[m], j[m]] = True
+        lab = label(grid, np.ones((3, 3)))[0][i[m], j[m]]
+        by = np.argsort(lab, kind='stable')
+        for g in np.split(m[by], np.flatnonzero(np.diff(lab[by])) + 1):
+            if len(g) < 3 or np.ptp(np.percentile(q[g, 0], [5, 95])) > width or np.ptp(np.percentile(q[g, 1], [5, 95])) > width:
+                continue
+            c = np.median(q[g, :2], axis=0)
+            near = [t for t in open_tracks if lay - 2 <= t[1] < lay and np.hypot(*(t[0] - c)) < 0.07]
+            if near:
+                t = min(near, key=lambda t: np.hypot(*(t[0] - c)))
+                t[0], t[1] = c, lay
+                t[2].append(g)
+            else:
+                open_tracks.append([c, lay, [g]])
+        done += [t for t in open_tracks if t[1] < lay - 2]
+        open_tracks = [t for t in open_tracks if t[1] >= lay - 2]
+    for t in done + open_tracks:
+        if len(t[2]) * layer >= min_length:
+            mask[high[np.concatenate(t[2])]] = True
+            # Tip: where the stake meets the top wire the patch is wider and the column is cut short.
+            end = np.flatnonzero((np.hypot(*(q[:, :2] - t[0]).T) < 0.2) & (z > t[1]))
+            if len(end) and z[end].max() - t[1] <= round(0.25 / layer):
+                mask[high[end]] = True
+    return mask
+
+
+def row_mask(p: NDArray, low: float = 0.35, cell: float = 0.1, min_points: int = 1500) -> NDArray[np.bool_]:
+    """True for points of the trees; False for grass, soil and loose clumps.
+
+    Near the ground only trunks are kept: columns that go on upwards just above
+    ``low``. Then every piece that is not joined to a sizeable one is dropped.
+    """
+    i = np.floor((p - p.min(0)) / cell).astype(np.int64)
+    band = np.zeros(i[:, :2].max(0) + 1, bool)
+    k = (p[:, 2] > low - 0.05) & (p[:, 2] < low + 0.1)
+    band[i[k, 0], i[k, 1]] = True
+    keep = (p[:, 2] > low) | band[i[:, 0], i[:, 1]]
+    grid = np.zeros(i.max(0) + 1, bool)
+    grid[tuple(i[keep].T)] = True
+    piece = label(grid, np.ones((3, 3, 3)))[0][tuple(i.T)]
+    size = np.bincount(piece[keep], minlength=piece.max() + 1)
+    return keep & (size[piece] >= min_points)

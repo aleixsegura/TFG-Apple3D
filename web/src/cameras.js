@@ -1,4 +1,4 @@
-// Cámaras y modos de vista: 3D (órbita), plano 2D (ortográfica, norte arriba) y vehículo de escaneo.
+// Cámaras y modos de vista: 3D (órbita) y plano 2D (ortográfica, norte arriba).
 // También las operaciones de los controles de mapa: zoom, norte, encuadre y escala (metros por píxel).
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -13,7 +13,6 @@ export function crearCamaras(canvas) {
   cam2d.up.set(0, 0, -1);
   cam2d.position.set(0, 1500, 0);
   cam2d.lookAt(0, 0, 0);
-  const camCab = new THREE.PerspectiveCamera(68, 1, 0.05, 3000);
 
   const orbit = new OrbitControls(cam3d, canvas);
   Object.assign(orbit, { enableDamping: true, dampingFactor: 0.08, maxPolarAngle: Math.PI * 0.49, minDistance: 0.8, maxDistance: 900,
@@ -22,14 +21,11 @@ export function crearCamaras(canvas) {
   Object.assign(mapa, { enableRotate: false, enableDamping: true, dampingFactor: 0.12, screenSpacePanning: true,
     minZoom: 0.25, maxZoom: 60, zoomToCursor: true, enabled: false });
 
-  const ojo = new THREE.Object3D(); ojo.position.set(0, 1.7, 0); ojo.rotation.order = 'YXZ';
-  ojo.add(camCab);
-
   const anim = { activa: null };                   // animación de cámara en curso (zoom, norte, encuadre)
   const C = {
-    cam3d, cam2d, camCab, orbit, mapa, ojo, modo: '3d', camera: cam3d, encuadre: null, alto: () => 0,
+    cam3d, cam2d, orbit, mapa, modo: '3d', camera: cam3d, encuadre: null, alto: () => 0,
     ajustarAspecto(w, h) {
-      for (const c of [cam3d, camCab]) { c.aspect = w / h; c.updateProjectionMatrix(); }
+      cam3d.aspect = w / h; cam3d.updateProjectionMatrix();
       const half = (cam2d.top - cam2d.bottom) / 2 || 1;
       Object.assign(cam2d, { left: -half * (w / h), right: half * (w / h) }); cam2d.updateProjectionMatrix();
     },
@@ -37,7 +33,7 @@ export function crearCamaras(canvas) {
       C.modo = m;
       orbit.enabled = m === '3d';
       mapa.enabled = m === '2d';
-      C.camera = m === '2d' ? cam2d : m === 'cabina' ? camCab : cam3d;
+      C.camera = m === '2d' ? cam2d : cam3d;
       if (m === '2d') {
         const t = orbit.target;
         mapa.target.set(t.x, 0, t.z);
@@ -45,7 +41,6 @@ export function crearCamaras(canvas) {
         cam2d.lookAt(mapa.target);
         mapa.update();
       }
-      if (m === 'cabina') ojo.rotation.set(-0.12, 0, 0);
     },
     /** Encuadra la caja {cx, cz, w, l} de la finca. */
     encuadrar(caja = C.encuadre, animar = true) {
@@ -58,7 +53,6 @@ export function crearCamaras(canvas) {
         mover2d(cx, cz, 1, animar);
         return;
       }
-      if (C.modo === 'cabina') C.setModo('3d');
       // en pantallas verticales hace falta alejarse más para que quepa a lo ancho
       const asp = canvas.clientWidth / canvas.clientHeight;
       const cy = C.alto(cx, cz), e = Math.max(w, l) * Math.max(1, 1.25 / asp);
@@ -68,9 +62,6 @@ export function crearCamaras(canvas) {
     /** f < 1 acerca, f > 1 aleja. */
     zoom(f) {
       if (C.modo === '2d') { mover2d(mapa.target.x, mapa.target.z, cam2d.zoom / f, true); return; }
-      if (C.modo === 'cabina') {                     // en cabina, el zoom estrecha o abre el campo de visión
-        camCab.fov = THREE.MathUtils.clamp(camCab.fov * Math.sqrt(f), 24, 85); camCab.updateProjectionMatrix(); return;
-      }
       const t = orbit.target, d = cam3d.position.clone().sub(t);
       const n = THREE.MathUtils.clamp(d.length() * f, orbit.minDistance, orbit.maxDistance);
       mover3d(t.clone(), t.clone().add(d.setLength(n)), true);
@@ -93,7 +84,7 @@ export function crearCamaras(canvas) {
     metrosPorPixel() {
       const h = canvas.clientHeight || 1;
       if (C.modo === '2d') return (cam2d.top - cam2d.bottom) / cam2d.zoom / h;
-      const cam = C.camera, d = C.modo === '3d' ? cam.position.distanceTo(orbit.target) : 30;
+      const cam = C.camera, d = cam.position.distanceTo(orbit.target);
       return (2 * d * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) / h;
     },
     /** Avanza animaciones y amortiguación. Devuelve true si la cámara se ha movido. */

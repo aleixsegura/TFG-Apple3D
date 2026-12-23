@@ -46,4 +46,4 @@ Son cosas que se podían hacer sin IA, con más tiempo. No se ha medido cuánto.
 
 - Capturar los datos ni medir la referencia: son del proyecto DIGIFRUIT (GRAP e IRTA).
 - Validar en campo. Las conclusiones salen de los datos y falta contrastarlas con quien hizo la captura.
-- Mejorarlo todo. Las alturas son peores que en el TFG; está en [HALLAZGOS.md](HALLAZGOS.md).
+- Mejorarlo todo. Las alturas siguen siendo peores que en el TFG; está en [HALLAZGOS.md](HALLAZGOS.md).

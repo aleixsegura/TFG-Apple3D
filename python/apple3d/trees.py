@@ -102,6 +102,12 @@ def main() -> None:
     p, idx = p[keep], idx[keep]
     keep = segment.drop_sparse(p, min_neighbours=28) & (np.abs(p[:, 1]) < HALF_WIDTH)
     p, idx = p[keep], idx[keep]
+    keep = ~segment.stake_mask(p)
+    p, idx = p[keep], idx[keep]
+    keep = segment.drop_sparse(p, min_neighbours=28)
+    p, idx = p[keep], idx[keep]
+    keep = segment.row_mask(p)
+    p, idx = p[keep], idx[keep]
 
     report: dict = {}
     pos = trunks

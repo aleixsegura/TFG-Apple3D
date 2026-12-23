@@ -8,10 +8,14 @@ Stages are described in [docs/AUTORIA.md](docs/AUTORIA.md).
 - `python/apple3d/`: corrected georeferencing (full rotation, continuous heading, per-point time, sensor latencies), optional GICP refinement, LAZ output with CRS.
 - Automatic tree segmentation, the eight geometric features, canopy volume and an experimental skeleton per tree.
 - Direct light model per tree.
-- `web/`: WebGPU viewer on the real terrain, and a Gaussian splats page with Spark.
+- `web/`: WebGPU viewer on the real terrain, and a Gaussian splats page with Spark. In English (default), Spanish and Catalan.
 - Tests for all of the above.
 
+### Changed
+- The viewer shows only the measured row. The scanning vehicle, its route and the surroundings are gone, and the menus are redesigned.
+
 ### Fixed
+- Training stakes, grass and loose clumps no longer count as part of the trees. The maximum height error drops from 8.8 % to 3.7 %.
 - GNSS files with `lat, lon` columns placed the cloud thousands of kilometres away. The order is now detected in Python and C++ (the C++ reader was tested on its own; the full CUDA program was not built).
 - The integration test had stored that wrong position as its reference.
 
