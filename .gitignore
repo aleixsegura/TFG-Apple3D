@@ -6,3 +6,16 @@ ouster/
 __pycache__
 *.log
 .pytest_cache
+.DS_Store
+
+# Sensor data and thesis files (DIGIFRUIT project): not redistributed
+/data/
+/results/
+asegurap.pdf
+Ouster_anada.txt
+Viametris.txt
+
+# Web viewer
+web/node_modules/
+web/dist/
+web/public/data/
