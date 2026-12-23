@@ -34,9 +34,9 @@ def get(url: str, path: Path, timeout: int = 900) -> Path:
     return path
 
 
-def ortho(b: dict, px: float, name: str, margin: float = 0, band: str = 'color') -> Path:
+def ortho(b: dict, px: float, name: str, band: str = 'color') -> Path:
     """The 2024 flight, same year as the scan. 25 cm is the best public resolution here: finer requests are only upsampled."""
-    x0, y0, x1, y1 = b['x0'] - margin, b['y0'] - margin, b['x1'] + margin, b['y1'] + margin
+    x0, y0, x1, y1 = b['x0'], b['y0'], b['x1'], b['y1']
     return get(ORTHO.format(x0=x0, y0=y0, x1=x1, y1=y1, w=round((x1 - x0) / px), h=round((y1 - y0) / px),
                             band=band, fmt=name.split('.')[-1].replace('jpg', 'jpeg')), OUT / name)
 
@@ -78,7 +78,6 @@ def main() -> None:
     b = box()
     ortho(b, 0.25, 'color_2024.png')
     ortho(b, 0.25, 'infrared_2024.png', band='infraroig')
-    ortho(b, 0.5, 'far_2024.jpg', margin=600)
     lidar(b)
 
 

@@ -38,16 +38,6 @@ def remove_bumps(z: NDArray, step: float, width: float = 13, height: float = 1.2
     return out
 
 
-def taper(z: NDArray, step: float, width: float = 25) -> tuple[NDArray, float]:
-    """Bring the border to one height, so that the flat surroundings join without a step."""
-    level = float(np.median(np.concatenate((z[0], z[-1], z[:, 0], z[:, -1]))))
-    i, j = np.indices(z.shape)
-    d = np.minimum.reduce((i, j, z.shape[0] - 1 - i, z.shape[1] - 1 - j)) * step / width
-    w = np.clip(d, 0, 1)
-    w = w * w * (3 - 2 * w)
-    return level + (z - level) * w, level
-
-
 def vegetation(infrared: NDArray) -> NDArray:
     """0 bare soil, 1 grass. The false-colour image carries near infrared in red and red in green."""
     i = infrared.astype(float)

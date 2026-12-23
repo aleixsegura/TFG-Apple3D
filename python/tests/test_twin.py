@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 import numpy as np
 import pytest
 from apple3d import light
-from apple3d.site import export_web, ground
+from apple3d.site import export_web, ground, shade
 
 LAT, LON = 41.66, 0.39  # Gimenells
 
@@ -66,12 +66,6 @@ def test_sheds_are_flattened_and_banks_kept():
     assert np.allclose(out[~shed], z[~shed])
 
 
-def test_terrain_border_ends_level():
-    z, level = ground.taper(np.random.default_rng(1).uniform(0, 5, (120, 120)), 0.5)
-    border = np.concatenate((z[0], z[-1], z[:, 0], z[:, -1]))
-    assert np.allclose(border, level)
-
-
 def test_infrared_separates_grass_from_soil():
     img = np.array([[[200, 80, 60], [150, 145, 140]]], np.uint8)  # near infrared, red, green
     assert ground.vegetation(img)[0] == pytest.approx([1, 0], abs=0.01)
@@ -87,3 +81,30 @@ def test_relief_keeps_a_rut_and_ignores_trunks():
     row = lambda c: round((c - ground.ACROSS[0]) / ground.CELL)
     assert height[row(2), 200] < height[row(3), 200] - 0.03
     assert np.abs(height[row(-0.2):row(0.2), 180:220]).max() < 0.01
+
+
+def test_dense_cloud_stays_inside_the_measured_trees():
+    rng = np.random.default_rng(3)
+    tree = rng.uniform([0, 0, 0], [0.3, 0.3, 0.3], (60_000, 3)) + [283000, 4615000, 260]
+    grass = rng.uniform([1, 0, 0], [1.3, 0.3, 0.3], (60_000, 3)) + [283000, 4615000, 260]
+    raw = {'xyz': np.vstack((tree, grass)), 'intensity': np.full(120_000, 20.0)}
+    xyz, inten, tid = export_web.dense(raw, tree[:20_000], np.full(20_000, 7))
+    assert 20_000 < len(xyz) <= 30 ** 3 * 1.2
+    assert xyz[:, 0].max() < 283000.35 and (tid == 7).all()
+    assert inten == pytest.approx(20)
+
+
+def test_packed_byte_keeps_both_values_on_average():
+    b = export_web.nibbles(np.full(20_000, 0.3), np.full(20_000, 0.8)).astype(int)
+    assert (b // 16).mean() / 15 == pytest.approx(0.3, abs=0.01)
+    assert (b % 16).mean() / 15 == pytest.approx(0.8, abs=0.01)
+
+
+def test_canopy_shades_what_lies_behind_it():
+    g = np.stack(np.meshgrid(*[np.arange(0, 1, 0.03)] * 3), -1).reshape(-1, 3) + [0, 1, 0]
+    canopy = shade.Canopy(g)
+    behind, clear = np.array([0.5, 1.5, 0.5]) - shade.SUN * 1.5, np.array([5.0, 0, 5.0])
+    light = canopy.sun(np.array([behind, clear]))
+    assert light[0] < 0.2 and light[1] == pytest.approx(1)
+    own = canopy.on_itself(g)
+    assert own[g[:, 1] > 1.9].mean() > own[g[:, 1] < 1.1].mean() + 0.2

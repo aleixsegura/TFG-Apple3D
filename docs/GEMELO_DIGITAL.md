@@ -4,7 +4,7 @@ El visor de `web/` es el primer paso: cada árbol tiene identificador, posición
 
 ## Qué hay
 
-- **Parcela real:** finca experimental del IRTA en Gimenells, con terreno y ortofoto del ICGC. De la nube solo se muestra la hilera medida.
+- **Parcela real:** finca experimental del IRTA en Gimenells, con terreno y ortofoto del ICGC. De la nube solo se muestra la hilera medida: 5,5 millones de puntos a 1 cm (0,9 millones en móvil). Las medidas de los árboles se calculan aparte, con la nube de 2 cm, y no cambian.
 - **Suelo con detalle:** se puede desactivar en Capas para ver solo la fotografía. Abajo se explica qué es medido y qué es ilustrativo.
 - **Tres idiomas:** inglés por defecto, español y catalán.
 - **Ficha por árbol:** ocho características, comparación con Viametris y volumen de copa.
@@ -17,13 +17,16 @@ La mejor ortofoto pública de la zona es de 25 cm por píxel (ICGC y PNOA). Las 
 
 | Capa | Fuente | ¿Medido? |
 |---|---|---|
-| Color general y vista en plano | Ortofoto ICGC de 2024, el año del escaneo | Sí, 25 cm |
+| Color general | Ortofoto ICGC de 2024, el año del escaneo | Sí, 25 cm |
 | Dónde hay hierba y dónde tierra | Infrarrojo ICGC de 2024 | Sí, 25 cm |
 | Relieve y rodadas junto a la hilera | Escaneo propio | Sí, 2,5 cm |
+| Sombra de la hilera | Calculada con la copa escaneada y un sol fijo, solo para dar volumen | Forma sí, hora no |
 | Grano de la tierra y la hierba | Texturas CC0 de [Poly Haven](https://polyhaven.com/a/brown_mud_dry) y [ambientCG](https://ambientcg.com/a/Grass004) | No, ilustrativo |
 | Briznas de hierba | Generadas donde el infrarrojo indica vegetación | No, ilustrativo |
 
-Cerca de la hilera se borran las copas y sombras que la foto lleva pintadas en el suelo, y en 3D se aclaran las sombras. Las demás hileras no se dibujan como árboles.
+La vista en plano usa las mismas capas. Sin la casilla «Suelo con detalle» queda la fotografía original.
+
+Cerca de la hilera se borran las copas y sombras que la foto lleva pintadas en el suelo, y en 3D se aclaran las sombras. El terreno solo se dibuja hasta 40 m de la hilera y se funde con el fondo. Las demás hileras no se dibujan como árboles.
 
 La hilera medida cae a 0, 0,25 y 0,5 m de la fila visible en las ortofotos de 2023, 2024 y 2025.
 

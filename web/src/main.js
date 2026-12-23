@@ -14,29 +14,29 @@ import { day, initLanguage, nf, onLanguage, t } from './i18n.js';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth < 760;
-const BUDGET = Number(params.get('points')) || (MOBILE ? 400_000 : 1_500_000);
+const BUDGET = Number(params.get('points')) || (MOBILE ? 400_000 : 900_000);
 const UNIT = (name) => (name.startsWith('S_') ? 'm²' : 'm');
 initLanguage($('lang'));
 
 async function start() {
   const canvas = $('c'), scene = new THREE.Scene();
-  // Pale at the horizon, where it meets the fog, and bluer above.
-  scene.backgroundNode = mix(color(0xd5dfe6), color(0x7fa6cc), normalWorldGeometry.y.clamp(0, 1).pow(0.55));
-  const fog = new THREE.Fog(0xd5dfe6, 120, 800);
-  scene.fog = fog;
+  // Pale from the horizon down, where the ground fades into it, and bluer above.
+  const HORIZON = 0xd5dfe6;
+  scene.backgroundNode = mix(color(HORIZON), color(0x7fa6cc), normalWorldGeometry.y.clamp(0, 1).pow(0.55));
   const engine = crearMotor(canvas, { forzarWebGL: params.has('webgl') });
   await engine.renderer.init();
   const cams = crearCamaras(canvas);
 
   const [site, T, light] = await Promise.all([json('site.json'), json('trees.json'), json('light.json')]);
   const bar = document.querySelector('#load progress');
-  const [tb, cb] = await Promise.all([binary('terrain.bin'), binary(site.cloud.file, (f) => { bar.value = f; })]);
-  const ground = await createTerrain(scene, site, tb);
+  const meta = MOBILE ? site.cloud_lite : site.cloud;
+  const [tb, cb] = await Promise.all([binary('terrain.bin'), binary(meta.file, (f) => { bar.value = f; })]);
+  const ground = await createTerrain(scene, site, tb, HORIZON);
   cams.alto = ground.at;
   const trees = T.trees;
 
   const values = uniformArray(Array.from({ length: trees.length + 1 }, () => 0), 'float');
-  const cloud = createCloud(site.cloud, cb, { groundAt: ground.at, treeValues: values });
+  const cloud = createCloud(meta, cb, { groundAt: ground.at, treeValues: values, worldSize: MOBILE ? 0.024 : 0.019 });
   scene.add(cloud.group);
   let thesis = null;
 
@@ -125,9 +125,7 @@ async function start() {
   function setView(v) {
     cams.setModo(v);
     document.querySelectorAll('#view button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v));
-    scene.fog = v === '2d' ? null : fog;           // the plan camera is 1500 m up
     placeRef(v === '2d' ? 7 : 1);
-    ground.U.detail.value = v === '2d' || !$('s_detail').checked ? 0 : 1;  // from above, the plain photo
     if (v === '2d') cams.encuadrar(undefined, false);
     wake();
   }
@@ -140,7 +138,7 @@ async function start() {
   const measure = createMeasure({ scene, line, label: $('mlabel'), wake, pickAt(r) {
     const persp = cams.camera.isPerspectiveCamera;
     const mpp = persp ? (2 * Math.tan(THREE.MathUtils.degToRad(cams.camera.fov / 2))) / canvas.clientHeight : cams.metrosPorPixel();
-    const p = cloud.group.visible ? pick(site.cloud, packed, r, mpp, persp) : null;
+    const p = cloud.group.visible ? pick(meta, packed, r, mpp, persp) : null;
     return p || new THREE.Raycaster(r.origin, r.direction).intersectObject(ground.ground)[0]?.point || null;
   } });
 
@@ -153,7 +151,7 @@ async function start() {
   $('mode').addEventListener('change', (e) => setMode(e.target.value));
   const layer = (id, f) => $(id).addEventListener('change', (e) => { f(e.target.checked); wake(); });
   layer('s_cloud', (v) => { cloud.group.visible = v; }); layer('s_ref', (v) => { ref.visible = v; }); layer('s_skel', (v) => { skel.visible = v; });
-  layer('s_detail', (v) => { ground.U.detail.value = v && cams.modo === '3d' ? 1 : 0; ground.tufts.visible = v; });
+  layer('s_detail', (v) => { ground.U.detail.value = v ? 1 : 0; ground.tufts.visible = v; });
   $('s_thesis').addEventListener('change', async (e) => {
     if (e.target.checked && !thesis) {
       thesis = createCloud(site.thesis, await binary(site.thesis.file), { tint: [0.94, 0.33, 0.16], worldSize: 0.025, groundAt: ground.at });
@@ -218,23 +216,35 @@ async function start() {
   setMode(params.get('color') in MODES ? params.get('color') : 'natural'); home(false); texts();
   if (params.has('tree')) select(Number(params.get('tree')), true, false);
   const edl = params.has('noedl') ? null : createEDL(engine.renderer, scene, cams.cam3d);
-  let frames = 0;
+  const draw = (budget) => {
+    cams.camera.updateMatrixWorld();
+    const half = canvas.clientHeight / 2;
+    cloud.update(cams.camera, half, budget);
+    ground.tufts.geometry.instanceCount = Math.round(ground.tufts.userData.total * (still ? 1 : 0.45));  // random order: any part is an even sample
+    if (thesis?.group.visible) thesis.update(cams.camera, half, 700_000);
+    ground.U.plan.value = cams.modo === '2d' ? Math.min(1, Math.max(0, 2 - cams.metrosPorPixel() / 0.02)) : 0;
+    ground.U.pixel.value = cams.modo === '2d' ? cams.metrosPorPixel() : 0;
+    if (edl && cams.camera.isPerspectiveCamera) edl.render(cams.camera); else engine.renderer.render(scene, cams.camera);
+  };
+  let frames = 0, moved = 0, still = false;
   const tick = (now) => {
     const dt = Math.min(0.1, (now - last) / 1000), interval = now - last; last = now;
     if (cams.actualizar(dt)) wake();
-    if (!dirty) return;
-    dirty--;
-    cams.camera.updateMatrixWorld();
-    const half = canvas.clientHeight / 2;
-    cloud.update(cams.camera, half, BUDGET * (engine.calidad.dpr >= 1 ? 1 : 0.6));
-    if (thesis?.group.visible) thesis.update(cams.camera, half, 700_000);
+    if (!dirty) {
+      // Nothing moves: draw once more with every point and at full resolution.
+      if (!still && frames > 3 && now - moved > 180) { still = true; engine.resize(cams, true); draw(MOBILE ? BUDGET * 2 : Infinity); }
+      return;
+    }
+    dirty--; moved = now;
+    if (still) { still = false; engine.resize(cams); }
     const c0 = performance.now();
-    if (edl && cams.camera.isPerspectiveCamera) edl.render(cams.camera); else engine.renderer.render(scene, cams.camera);
+    draw(BUDGET * (engine.calidad.dpr >= 1 ? 1 : 0.6));
     engine.medir(performance.now() - c0, interval);
     if (frames++ % 6 === 0 || !dirty) hud();
-    if (frames === 3) $('load').remove();
+    if (frames === 3) { $('load').remove(); performance.mark('ready'); }
   };
   engine.renderer.setAnimationLoop(tick);
+  performance.mark('built');
   window.__app = { tick, engine, cams, cloud, measure, select, setMode, setView, wake, T, site, ground };
 }
 

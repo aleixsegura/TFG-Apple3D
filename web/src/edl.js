@@ -6,7 +6,7 @@ import { Fn, exp, float, log2, max, pass, perspectiveDepthToViewZ, screenSize, s
 export function createEDL(renderer, scene, camera) {
   const pipeline = new THREE.RenderPipeline(renderer);
   const scenePass = pass(scene, camera, { samples: 0 });
-  const U = { strength: uniform(5), radius: uniform(1.2), near: uniform(camera.near), far: uniform(camera.far) };
+  const U = { strength: uniform(3), radius: uniform(1.2), near: uniform(camera.near), far: uniform(camera.far) };
   const color = scenePass.getTextureNode(), depth = scenePass.getTextureNode('depth');
   const logZ = (p) => log2(max(perspectiveDepthToViewZ(depth.sample(p).r, U.near, U.far).negate(), 1e-3));
   pipeline.outputNode = Fn(() => {
@@ -22,6 +22,6 @@ export function createEDL(renderer, scene, camera) {
   })();
   return {
     U,
-    render(cam) { scenePass.camera = cam; U.near.value = cam.near; U.far.value = cam.far; pipeline.render(); },
+    render(cam) { U.radius.value = 0.8 * renderer.getPixelRatio(); scenePass.camera = cam; U.near.value = cam.near; U.far.value = cam.far; pipeline.render(); },
   };
 }
