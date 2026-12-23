@@ -4,12 +4,11 @@ El visor de `web/` es el primer paso: cada árbol tiene identificador, posición
 
 ## Qué hay
 
-- **Parcela real:** finca experimental del IRTA en Gimenells, recinto SIGPAC 25:321:0:0:8:106:41, con terreno y ortofoto del ICGC. De la nube solo se muestra la hilera medida.
+- **Parcela real:** finca experimental del IRTA en Gimenells, con terreno y ortofoto del ICGC. De la nube solo se muestra la hilera medida.
 - **Tres idiomas:** inglés por defecto, español y catalán.
 - **Ficha por árbol:** ocho características, comparación con Viametris y volumen de copa.
 - **Esqueleto por árbol:** experimental, sin validar contra medidas de campo.
 - **Luz directa por árbol,** según día y hora.
-- **Splats:** página aparte con [Spark](https://sparkjs.dev), código abierto con licencia MIT.
 
 ### Límites de la simulación de luz
 
@@ -35,7 +34,7 @@ Hoy solo hay una campaña. Riego, nutrición, cosecha o floración pueden entrar
 | Herramienta | Decisión | Motivo |
 |---|---|---|
 | World Labs: Marble y World API | Descartada | [Cierra el 8 de enero de 2027](https://docs.worldlabs.ai/discontinuation.md) y no admite cuentas nuevas |
-| Spark, el visor de splats de World Labs | Usada | Es código abierto y no depende de ese servicio |
+| [Spark](https://sparkjs.dev), el visor de splats de World Labs | Probada y retirada | Funciona, pero sin fotos solo redibuja los mismos puntos LiDAR: ni más detalle ni color real. Tendrá sentido cuando haya imágenes |
 | 3D Builds de Claude | Para más adelante | Diseña objetos físicos. Útil para imprimir una maqueta de un árbol o del vehículo, no para reconstruir la nube |
 | Gaussian splatting con cámara, como AgriGS-SLAM | Para la próxima captura | Necesita imágenes y este escaneo no tiene |
 
