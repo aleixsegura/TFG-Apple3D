@@ -15,11 +15,11 @@ export function crearCamaras(canvas) {
   cam2d.lookAt(0, 0, 0);
 
   const orbit = new OrbitControls(cam3d, canvas);
-  Object.assign(orbit, { enableDamping: true, dampingFactor: 0.08, maxPolarAngle: Math.PI * 0.49, minDistance: 0.8, maxDistance: 900,
+  Object.assign(orbit, { enableDamping: true, dampingFactor: 0.08, maxPolarAngle: Math.PI * 0.49, minDistance: 0.8, maxDistance: 110,
     zoomToCursor: true });
   const mapa = new MapControls(cam2d, canvas);
   Object.assign(mapa, { enableRotate: false, enableDamping: true, dampingFactor: 0.12, screenSpacePanning: true,
-    minZoom: 0.25, maxZoom: 60, zoomToCursor: true, enabled: false });
+    minZoom: 0.6, maxZoom: 60, zoomToCursor: true, enabled: false });
 
   const anim = { activa: null };                   // animación de cámara en curso (zoom, norte, encuadre)
   const C = {

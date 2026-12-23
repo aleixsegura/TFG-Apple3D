@@ -11,7 +11,8 @@ export function crearMotor(canvas, { forzarWebGL = false } = {}) {
   renderer.shadowMap.enabled = false;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
-  const calidad = { max: Math.min(window.devicePixelRatio || 1, 2), min: 0.75, dpr: 0, gpu: 0, cpu: 0, t: 0, n: 0, pidiendo: false };
+  const nativo = window.devicePixelRatio || 1, movil = matchMedia('(pointer: coarse)').matches;
+  const calidad = { quieta: movil ? Math.min(nativo, 2) : 2, max: movil ? Math.min(nativo, 2) : Math.min(Math.max(nativo, 1.5), 2), min: 0.75, dpr: 0, gpu: 0, cpu: 0, t: 0, n: 0, pidiendo: false };
   calidad.dpr = calidad.max;
   const alCambiar = new Set();                      // avisos: la resolución cambió (para la interfaz)
   const alSaturar = new Set();                      // avisos: con la resolución al mínimo sigue sin llegar
@@ -21,9 +22,10 @@ export function crearMotor(canvas, { forzarWebGL = false } = {}) {
     get backend() { return renderer.backend && renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL 2'; },
     alCambiar: (f) => alCambiar.add(f),
     alSaturar: (f) => alSaturar.add(f),
-    resize(camaras) {
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      renderer.setPixelRatio(calidad.dpr);
+    /** Con `quieta`, resolución máxima para la imagen fija que queda al parar. */
+    resize(camaras, quieta = false) {
+      const w = canvas.clientWidth, h = canvas.clientHeight, dpr = quieta ? calidad.quieta : calidad.dpr;
+      if (renderer.getPixelRatio() !== dpr) renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
       camaras?.ajustarAspecto(w, h);
     },
