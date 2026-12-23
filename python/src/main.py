@@ -33,11 +33,19 @@ def configure_logging() -> None:
                         filename='lidar_processing.log')
 
 
+def gnss_columns(gnss_data: NDArray[np.float64]) -> tuple:
+    """(longitude, latitude) column indices: exports exist with both orders. In the
+    study area latitude (~41) is always far larger than longitude (~0)."""
+    lat = 1 if abs(np.median(gnss_data[:, 1])) > abs(np.median(gnss_data[:, 2])) else 2
+    return 3 - lat, lat
+
+
 def transform_gnss_data(data_dir: Path, track_type: str) -> NDArray[np.float64]:
     try:
         gnss_data = np.loadtxt(data_dir / f'gnss_{track_type}.txt', skiprows=1, dtype=np.float64)
 
-        easting, northing = latlon_array_to_utm(gnss_data[:, 1], gnss_data[:, 2])  # (lon, lat) ===> easting northing
+        lon, lat = gnss_columns(gnss_data)
+        easting, northing = latlon_array_to_utm(gnss_data[:, lon], gnss_data[:, lat])
 
         gnss_data[:, 1] = easting
         gnss_data[:, 2] = northing

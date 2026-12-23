@@ -1,0 +1,6 @@
+# Stage 2 (apple3d package). Adds to requirements.txt.
+-r requirements.txt
+laspy==2.7.0
+lazrs==0.8.2
+polars==2.2.0
+small_gicp==1.0.1
