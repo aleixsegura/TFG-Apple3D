@@ -1,0 +1,19 @@
+{
+  "name": "apple3d-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Digital twin of the scanned apple row in Gimenells (three.js WebGPU)",
+  "scripts": {
+    "dev": "vite --port 8770 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --port 8770 --strictPort"
+  },
+  "dependencies": {
+    "@sparkjsdev/spark": "^2.0.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^6.3.0"
+  }
+}
