@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 import numpy as np
 import pytest
 from apple3d import light
-from apple3d.site import export_web
+from apple3d.site import export_web, ground
 
 LAT, LON = 41.66, 0.39  # Gimenells
 
@@ -55,3 +55,35 @@ def test_chunks_round_trip(tmp_path):
     for c in meta['chunks']:
         q = back[c['start']:c['start'] + c['count']]
         assert (q >= np.array(c['min']) - 0.02).all() and (q <= np.array(c['max']) + 0.02).all()
+
+
+def test_sheds_are_flattened_and_banks_kept():
+    y, x = np.mgrid[0:200, 0:200] * 0.5
+    z = 0.02 * x + np.where(y > 60, 1.5, 0.0)                    # slope and a wide bank
+    shed = (abs(x - 30) < 3) & (abs(y - 30) < 4)
+    out = ground.remove_bumps(z + 3 * shed, 0.5)
+    assert np.abs(out - z)[shed].max() < 0.3
+    assert np.allclose(out[~shed], z[~shed])
+
+
+def test_terrain_border_ends_level():
+    z, level = ground.taper(np.random.default_rng(1).uniform(0, 5, (120, 120)), 0.5)
+    border = np.concatenate((z[0], z[-1], z[:, 0], z[:, -1]))
+    assert np.allclose(border, level)
+
+
+def test_infrared_separates_grass_from_soil():
+    img = np.array([[[200, 80, 60], [150, 145, 140]]], np.uint8)  # near infrared, red, green
+    assert ground.vegetation(img)[0] == pytest.approx([1, 0], abs=0.01)
+
+
+def test_relief_keeps_a_rut_and_ignores_trunks():
+    rng = np.random.default_rng(2)
+    rc = np.column_stack((rng.uniform(0, 10, 900_000), rng.uniform(*ground.ACROSS, 900_000)))
+    z = np.where(abs(rc[:, 1] - 2) < 0.12, -0.05, 0.0)
+    trunk = np.column_stack((rng.normal(5, 0.02, 500), rng.normal(0, 0.02, 500)))
+    img = ground.relief(np.vstack((rc, trunk)), np.concatenate((z, rng.uniform(0.3, 1, 500))), np.ones(900_500), 10)
+    height = (img[..., 0] - 0.5) * 2 * ground.DEPTH
+    row = lambda c: round((c - ground.ACROSS[0]) / ground.CELL)
+    assert height[row(2), 200] < height[row(3), 200] - 0.03
+    assert np.abs(height[row(-0.2):row(0.2), 180:220]).max() < 0.01

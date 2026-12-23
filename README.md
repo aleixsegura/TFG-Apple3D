@@ -52,7 +52,7 @@ Axes: LiDAR x forward, y left, z up; world east, north, up. Heading is clockwise
 
 The generated data is not in the repository. `web/vercel.json` is ready for a deployment, but nothing is published: that needs permission from the data owners. Vercel builds from git would also lack `web/public/data/`, so deploy a local build that includes it.
 
-Orthophoto and terrain (from aerial LiDAR): © ICGC (CC BY 4.0).
+Orthophoto, infrared and terrain (from aerial LiDAR): © ICGC (CC BY 4.0). Ground textures (CC0): [Poly Haven](https://polyhaven.com/a/brown_mud_dry), [ambientCG](https://ambientcg.com/a/Grass004).
 
 
 ## Data samples

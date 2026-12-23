@@ -24,6 +24,7 @@ from scipy.ndimage import gaussian_filter
 from .. import features, io, light, segment, trajectory, transform
 from ..reconstruct import SENSORS
 from ..trees import read_reference
+from . import ground as soil
 from .download import OUT as SITE
 from .download import ROOT
 
@@ -32,7 +33,7 @@ DAYS = [(3, 21), (4, 21), (6, 21), (9, 21), (11, 14), (12, 21)]
 rng = np.random.default_rng(0)
 
 
-def terrain(b: dict, pts: np.ndarray) -> tuple[np.ndarray, RegularGridInterpolator]:
+def terrain(b: dict, pts: np.ndarray) -> tuple[np.ndarray, RegularGridInterpolator, float]:
     g = pts[pts[:, 3] == 2]
     key = np.floor(g[:, :2] / 0.25).astype(np.int64)
     g = g[np.unique(key, axis=0, return_index=True)[1]]
@@ -42,8 +43,8 @@ def terrain(b: dict, pts: np.ndarray) -> tuple[np.ndarray, RegularGridInterpolat
     z = LinearNDInterpolator(g[:, :2] - c, g[:, 2])(xx - c[0], yy - c[1])
     hole = np.isnan(z)
     z[hole] = NearestNDInterpolator(g[:, :2] - c, g[:, 2])(xx[hole] - c[0], yy[hole] - c[1])
-    z = gaussian_filter(z, 1)
-    return z, RegularGridInterpolator((y[::-1], x), z[::-1], bounds_error=False, fill_value=None)
+    z, level = soil.taper(gaussian_filter(soil.remove_bumps(z, STEP), 1), STEP)
+    return z, RegularGridInterpolator((y[::-1], x), z[::-1], bounds_error=False, fill_value=None), level
 
 
 def pack(xyz: np.ndarray, a: np.ndarray, b: np.ndarray, lo: np.ndarray, scale: float) -> bytes:
@@ -88,6 +89,33 @@ def thesis_cloud(track: str, sensor: str, n: int, frame: segment.RowFrame, groun
     return rot[row].apply(x[row] * [1, -1, 1]) + pos[row]
 
 
+def ground_layers(b: dict, frame: segment.RowFrame, trees: np.ndarray, cloud: Path, out: Path) -> dict:
+    """Orthophoto and the layers that add detail to it. Returns where the row strip lies."""
+    color, infrared = (np.asarray(Image.open(SITE / f'{n}_2024.png').convert('RGB')) for n in ('color', 'infrared'))
+    h, w = color.shape[:2]
+    px = (b['x1'] - b['x0']) / w
+    e, n = np.meshgrid(b['x0'] + (np.arange(w) + 0.5) * px, b['y1'] - (np.arange(h) + 0.5) * px)
+    across = frame.to_row(np.column_stack((e.ravel(), n.ravel())))[:, 1].reshape(h, w)
+    rgb, veg = soil.clean(color, soil.vegetation(infrared), across, frame.direction, px)
+    # Shade under the canopy: leaf cover seen from above, blurred.
+    cells = np.unique(np.floor((trees - [b['x0'], b['y0'], 0]) / [px, px, 0.25]).astype(int), axis=0)
+    cover = np.zeros((h, w))
+    np.add.at(cover, (h - 1 - cells[:, 1], cells[:, 0]), 1)
+    shade = np.clip(gaussian_filter(cover, 1.6) / 3, 0, 1)
+    up = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255).round().astype(np.uint8)).resize((2 * w, 2 * h), Image.LANCZOS)
+    Image.fromarray(color).resize((2 * w, 2 * h), Image.LANCZOS).save(out / 'ortho.webp', quality=88)
+    up(rgb / 255).save(out / 'ground.webp', quality=88)
+    up(np.dstack((veg, shade, np.zeros((h, w))))).save(out / 'mask.webp', quality=92)
+    Image.open(SITE / 'far_2024.jpg').save(out / 'ortho_far.webp', quality=82)
+
+    s = frame.to_row(trees)[:, 0]
+    s0, length = float(s.min()) - 2, float(np.ptp(s)) + 4
+    d = np.load(cloud)
+    rc = frame.to_row(d['xyz']) - [s0, 0]
+    soil.save(soil.relief(rc, d['xyz'][:, 2], d['intensity'], length), out / 'relief.webp', quality=92)
+    return {'s0': s0, 'length': length, 'across': soil.ACROSS, 'depth': soil.DEPTH, 'cell': soil.CELL}
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--results', default=ROOT / 'results' / 'apple3d', type=Path)
@@ -99,13 +127,11 @@ def main() -> None:
     b, o = site['box'], np.array(site['origin'], float)
 
     ctx = np.load(SITE / 'lidar.npz')['points']
-    z, dtm = terrain(b, ctx)
+    z, dtm, level = terrain(b, ctx)
     base = float(np.floor(z.min()))
     ground = lambda e, n: dtm(np.column_stack((n, e)))
     view = lambda e, n, h: np.column_stack((e - o[0], h - base, o[1] - n))
     np.round((z - base) * 1000).astype('<u2').tofile(out / 'terrain.bin')
-    Image.open(SITE / 'ortho.jpg').save(out / 'ortho.jpg', quality=88)
-    Image.open(SITE / 'ortho_far.jpg').save(out / 'ortho_far.jpg', quality=80)
 
     trees = json.loads((a.results / 'trees.json').read_text())
     te = np.array([[t['e'], t['n'], t['ground']] for t in trees['trees']])
@@ -120,6 +146,9 @@ def main() -> None:
     lv = np.log1p(tr['intensity'][own])
     q = np.percentile(lv, [2, 98])
     iv = np.clip((lv - q[0]) / (q[1] - q[0]) * 255, 0, 255)
+    strip = ground_layers(b, frame, tx, a.results / 'ouster_go_refined.npz', out)
+    fo = frame.origin
+    strip |= {'origin': [float(fo[0] - o[0]), float(o[1] - fo[1])], 'dir': [float(frame.direction[0]), float(-frame.direction[1])]}
     cloud = chunks(view(tx[:, 0], tx[:, 1], tx[:, 2] - dz), iv, tid, frame.to_row(tx)[:, 0], 5.0, out / 'cloud.bin')
 
     th = thesis_cloud('go', 'ouster', 700_000, frame, float(np.median(te[:, 2])))
@@ -152,7 +181,7 @@ def main() -> None:
     (out / 'site.json').write_text(json.dumps({
         **site, 'lonlat': [round(v, 6) for v in lonlat], 'base': base, 'vertical_shift': round(dz, 3),
         'terrain': {'nx': z.shape[1], 'nz': z.shape[0], 'step': STEP, 'x0': b['x0'] - o[0], 'z0': o[1] - b['y1'], 'scale': 0.001},
-        'far_margin': 600, 'cloud': cloud, 'thesis': thesis}))
+        'far_margin': 600, 'far_level': round(level - base, 3), 'strip': strip, 'cloud': cloud, 'thesis': thesis}))
     print(f'cloud {cloud["points"]:,} points ({(out / "cloud.bin").stat().st_size / 1e6:.0f} MB), thesis {thesis["points"]:,}; '
           f'vertical shift {dz:.3f} m')
 

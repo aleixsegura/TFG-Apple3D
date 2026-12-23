@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { uniformArray } from 'three/tsl';
+import { color, mix, normalWorldGeometry, uniformArray } from 'three/tsl';
 import { Line2 } from 'three/examples/jsm/lines/webgpu/Line2.js';
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
 import { crearMotor } from './engine.js';
@@ -20,8 +20,9 @@ initLanguage($('lang'));
 
 async function start() {
   const canvas = $('c'), scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xc3d3df);
-  const fog = new THREE.Fog(0xc3d3df, 250, 900);
+  // Pale at the horizon, where it meets the fog, and bluer above.
+  scene.backgroundNode = mix(color(0xd5dfe6), color(0x7fa6cc), normalWorldGeometry.y.clamp(0, 1).pow(0.55));
+  const fog = new THREE.Fog(0xd5dfe6, 120, 800);
   scene.fog = fog;
   const engine = crearMotor(canvas, { forzarWebGL: params.has('webgl') });
   await engine.renderer.init();
@@ -126,6 +127,7 @@ async function start() {
     document.querySelectorAll('#view button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v));
     scene.fog = v === '2d' ? null : fog;           // the plan camera is 1500 m up
     placeRef(v === '2d' ? 7 : 1);
+    ground.U.detail.value = v === '2d' || !$('s_detail').checked ? 0 : 1;  // from above, the plain photo
     if (v === '2d') cams.encuadrar(undefined, false);
     wake();
   }
@@ -151,6 +153,7 @@ async function start() {
   $('mode').addEventListener('change', (e) => setMode(e.target.value));
   const layer = (id, f) => $(id).addEventListener('change', (e) => { f(e.target.checked); wake(); });
   layer('s_cloud', (v) => { cloud.group.visible = v; }); layer('s_ref', (v) => { ref.visible = v; }); layer('s_skel', (v) => { skel.visible = v; });
+  layer('s_detail', (v) => { ground.U.detail.value = v && cams.modo === '3d' ? 1 : 0; ground.tufts.visible = v; });
   $('s_thesis').addEventListener('change', async (e) => {
     if (e.target.checked && !thesis) {
       thesis = createCloud(site.thesis, await binary(site.thesis.file), { tint: [0.94, 0.33, 0.16], worldSize: 0.025, groundAt: ground.at });
@@ -232,7 +235,7 @@ async function start() {
     if (frames === 3) $('load').remove();
   };
   engine.renderer.setAnimationLoop(tick);
-  window.__app = { tick, engine, cams, cloud, measure, select, setMode, setView, wake, T, site };
+  window.__app = { tick, engine, cams, cloud, measure, select, setMode, setView, wake, T, site, ground };
 }
 
 start().catch((e) => { console.error(e); const l = $('load'); if (l) l.textContent = `${t('failed')} ${e.file ? t('missing', e.file) : e.message}`; });

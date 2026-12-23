@@ -18,7 +18,7 @@ OUT = ROOT / 'data' / 'site'
 LIDAR = ('https://datacloud.icgc.cat/datacloud/lidar-territorial/laz_unzip/full10km{e10}{n10}/'
          'lidar-territorial-v3r1-full1km{e}{n}-2021-2023.laz')
 ORTHO = ('https://geoserveis.icgc.cat/servei/catalunya/orto-territorial/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap'
-         '&LAYERS=ortofoto_color_vigent&STYLES=&CRS=EPSG:25831&BBOX={x0},{y0},{x1},{y1}&WIDTH={w}&HEIGHT={h}&FORMAT=image/jpeg')
+         '&LAYERS=ortofoto_25cm_{band}_2024&STYLES=&CRS=EPSG:25831&BBOX={x0},{y0},{x1},{y1}&WIDTH={w}&HEIGHT={h}&FORMAT=image/{fmt}')
 
 
 def box() -> dict:
@@ -34,9 +34,11 @@ def get(url: str, path: Path, timeout: int = 900) -> Path:
     return path
 
 
-def ortho(b: dict, px: float, name: str, margin: float = 0) -> Path:
+def ortho(b: dict, px: float, name: str, margin: float = 0, band: str = 'color') -> Path:
+    """The 2024 flight, same year as the scan. 25 cm is the best public resolution here: finer requests are only upsampled."""
     x0, y0, x1, y1 = b['x0'] - margin, b['y0'] - margin, b['x1'] + margin, b['y1'] + margin
-    return get(ORTHO.format(x0=x0, y0=y0, x1=x1, y1=y1, w=round((x1 - x0) / px), h=round((y1 - y0) / px)), OUT / name)
+    return get(ORTHO.format(x0=x0, y0=y0, x1=x1, y1=y1, w=round((x1 - x0) / px), h=round((y1 - y0) / px),
+                            band=band, fmt=name.split('.')[-1].replace('jpg', 'jpeg')), OUT / name)
 
 
 def sheets(b: dict) -> list[tuple[int, int]]:
@@ -74,8 +76,9 @@ def lidar(b: dict) -> Path:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     b = box()
-    ortho(b, 0.1, 'ortho.jpg')
-    ortho(b, 0.5, 'ortho_far.jpg', margin=600)
+    ortho(b, 0.25, 'color_2024.png')
+    ortho(b, 0.25, 'infrared_2024.png', band='infraroig')
+    ortho(b, 0.5, 'far_2024.jpg', margin=600)
     lidar(b)
 
 
