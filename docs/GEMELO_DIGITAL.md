@@ -4,7 +4,8 @@ El visor de `web/` es el primer paso: cada árbol tiene identificador, posición
 
 ## Qué hay
 
-- **Parcela real:** finca experimental del IRTA en Gimenells, recinto SIGPAC 25:321:0:0:8:106:41, con terreno, ortofoto y LiDAR del ICGC.
+- **Parcela real:** finca experimental del IRTA en Gimenells, recinto SIGPAC 25:321:0:0:8:106:41, con terreno y ortofoto del ICGC. De la nube solo se muestra la hilera medida.
+- **Tres idiomas:** inglés por defecto, español y catalán.
 - **Ficha por árbol:** ocho características, comparación con Viametris y volumen de copa.
 - **Esqueleto por árbol:** experimental, sin validar contra medidas de campo.
 - **Luz directa por árbol,** según día y hora.

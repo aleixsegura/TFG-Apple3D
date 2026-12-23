@@ -12,8 +12,7 @@ const ramp = Fn(([t]) => {                          // perceptual ramp close to 
 
 export function createCloud(meta, buffer, { tint = null, worldSize = 0.02, groundAt = null, treeValues = null } = {}) {
   const all = new Uint16Array(buffer), group = new THREE.Group();
-  const U = { mode: uniform(0), size: uniform(worldSize), px: uniform(1000), ortho: uniform(0), selected: uniform(0), min: uniform(1.3),
-    o: uniform(new THREE.Vector2()), d: uniform(new THREE.Vector2()), limit: uniform(1e6) };
+  const U = { mode: uniform(0), size: uniform(worldSize), px: uniform(1000), ortho: uniform(0), selected: uniform(0), min: uniform(1.3) };
   const lo = vec3(...meta.min), span = float(meta.scale * 65535);
   const frustum = new THREE.Frustum(), M = new THREE.Matrix4(), closest = new THREE.Vector3();
 
@@ -32,7 +31,6 @@ export function createCloud(meta, buffer, { tint = null, worldSize = 0.02, groun
     mat.sizeNode = clamp(select(U.ortho.greaterThan(0.5), U.size.mul(U.px), U.size.mul(U.px).div(dist)), U.min, 26);
     mat.colorNode = Fn(() => {
       Discard(length(uv().sub(0.5)).greaterThan(0.5));
-      Discard(world.xz.sub(U.o).dot(U.d).greaterThan(U.limit));
       if (tint) return vec3(...tint).mul(a.mul(0.2).add(0.8)).mul(clamp(h.div(3), 0, 1).mul(0.5).add(0.6));
       const soil = mix(vec3(0.30, 0.22, 0.13), vec3(0.52, 0.41, 0.26), a);
       const leaf = mix(mix(vec3(0.16, 0.10, 0.06), vec3(0.17, 0.27, 0.07), smoothstep(0.1, 0.45, a)), vec3(0.52, 0.56, 0.20), smoothstep(0.45, 1, a).mul(0.8).add(clamp(h.div(3), 0, 1).mul(0.12)));
@@ -57,8 +55,6 @@ export function createCloud(meta, buffer, { tint = null, worldSize = 0.02, groun
 
   return {
     group, U, total: meta.points, drawn: 0,
-    /** Show only what lies before ``limit`` metres from ``origin`` along ``dir`` (null: everything). */
-    clip(origin, dir, limit) { U.o.value.set(origin[0], origin[2]); U.d.value.set(dir.x, dir.z); U.limit.value = limit ?? 1e6; },
     /** budget: maximum number of points drawn in this frame. */
     update(camera, halfHeight, budget) {
       const persp = camera.isPerspectiveCamera;

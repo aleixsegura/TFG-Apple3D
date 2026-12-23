@@ -46,13 +46,13 @@ npm --prefix web install
 npm --prefix web run dev
 ```
 
-On an M4 Mac the first step takes about 6 minutes, or 20 seconds without `--refine`. The viewer needs a browser with WebGPU, and falls back to WebGL 2.
+On an M4 Mac the first step takes about 6 minutes, or 20 seconds without `--refine`. The viewer is in English, Spanish and Catalan (menu, or `?lang=es`, `?lang=ca`). It needs a browser with WebGPU, and falls back to WebGL 2.
 
 Axes: LiDAR x forward, y left, z up; world east, north, up. Heading is clockwise from north.
 
 The generated data is not in the repository. `web/vercel.json` is ready for a deployment, but nothing is published: that needs permission from the data owners. Vercel builds from git would also lack `web/public/data/`, so deploy a local build that includes it.
 
-Orthophoto, terrain and aerial LiDAR: © ICGC (CC BY 4.0). Parcels: SIGPAC, FEGA.
+Orthophoto and terrain (from aerial LiDAR): © ICGC (CC BY 4.0). Parcels: SIGPAC, FEGA.
 
 
 ## Data samples

@@ -1,13 +1,14 @@
 // Loading of the files written by python -m apple3d.site.export_web.
 const url = (p) => `${import.meta.env.BASE_URL}data/${p}`;
+const missing = (file, status) => Object.assign(new Error(`data/${file}: ${status}`), { file });
 export const json = async (p) => {
   const r = await fetch(url(p));
-  if (!r.ok) throw new Error(`No se pudo cargar data/${p} (${r.status}). ¿Has ejecutado python -m apple3d.site.export_web?`);
+  if (!r.ok) throw missing(p, r.status);
   return r.json();
 };
 export const binary = async (p, onProgress) => {
   const r = await fetch(url(p));
-  if (!r.ok) throw new Error(`No se pudo cargar data/${p} (${r.status})`);
+  if (!r.ok) throw missing(p, r.status);
   const total = Number(r.headers.get('content-length')) || 0;
   if (!onProgress || !total || !r.body) return r.arrayBuffer();
   const out = new Uint8Array(total), reader = r.body.getReader();

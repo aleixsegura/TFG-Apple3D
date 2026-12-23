@@ -4,8 +4,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { SparkRenderer, SplatMesh } from '@sparkjsdev/spark';
 import { binary, json } from './data.js';
+import { initLanguage, nf, onLanguage, t } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
+initLanguage($('lang'));
 const PER_TREE = 45_000, GROUP = 5;
 
 /** Smallest-variance axis and spreads of a 3x3 covariance, by Jacobi rotations. */
@@ -30,11 +32,18 @@ async function start() {
   const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 200), orbit = new OrbitControls(camera, canvas);
   orbit.enableDamping = true;
   scene.add(new SparkRenderer({ renderer }));
-  for (let i = 0; i < T.trees.length; i += GROUP) $('tree').add(new Option(`Árboles ${i + 1} a ${Math.min(T.trees.length, i + GROUP)}`, i));
+  let total = 0;
+  const texts = () => {
+    const v = $('tree').value || 0;
+    $('tree').replaceChildren(...Array.from({ length: Math.ceil(T.trees.length / GROUP) }, (_, k) => new Option(t('treesRange', k * GROUP + 1, Math.min(T.trees.length, (k + 1) * GROUP)), k * GROUP)));
+    $('tree').value = v;
+    if (total) $('stats').textContent = t('nSplats', nf().format(total));
+  };
+  texts(); onLanguage(texts);
 
   let mesh = null, base = 1;
   async function show(from) {
-    $('stats').textContent = 'Calculando splats…';
+    $('stats').textContent = t('computing');
     await new Promise((r) => setTimeout(r, 20));
     const pts = [], count = new Map();
     for (let i = 0; i < u16.length; i += 4) {
@@ -77,11 +86,11 @@ async function start() {
     mesh = next; scene.add(mesh);
     const d = new THREE.Vector3(...last.pos).sub(new THREE.Vector3(...first.pos)).normalize();
     orbit.target.set(0, 1.3, 0); camera.position.set(-d.z * -7, 2.2, d.x * -7);
-    $('stats').textContent = `${new Intl.NumberFormat('es-ES').format(n)} splats`;
+    total = n; $('stats').textContent = t('nSplats', nf().format(n));
     window.__splats = { n, mesh, scene, camera, orbit };
   }
-  const resize = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
-  addEventListener('resize', resize); resize();
+  const resize = () => { const { clientWidth: w, clientHeight: h } = canvas.parentElement; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+  new ResizeObserver(resize).observe(canvas.parentElement); resize();
   $('tree').addEventListener('change', () => show(Number($('tree').value)));
   // Spark only accepts uniform mesh scaling, so the slider changes the size of each splat, not the tree.
   $('size').addEventListener('input', () => { base = Number($('size').value); if (mesh) rescale(); });
@@ -95,4 +104,4 @@ async function start() {
   await show(0);
   renderer.setAnimationLoop(() => { orbit.update(); renderer.render(scene, camera); });
 }
-start().catch((e) => { console.error(e); $('stats').textContent = `No se han podido cargar los splats. ${e.message}`; });
+start().catch((e) => { console.error(e); $('stats').textContent = `${t('failed')} ${e.file ? t('missing', e.file) : e.message}`; });
