@@ -7,9 +7,6 @@ export default defineConfig({
   preview: { host: '127.0.0.1' },
   build: {
     target: 'es2022',
-    chunkSizeWarningLimit: 3000,
-    rollupOptions: {
-      input: { main: 'index.html', splats: 'splats.html' },
-    },
+    chunkSizeWarningLimit: 1000,
   },
 });

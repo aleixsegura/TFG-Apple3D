@@ -1,4 +1,4 @@
-"""Download the public context of the plot: ICGC orthophoto and territorial LiDAR, SIGPAC enclosures.
+"""Download the public context of the plot: ICGC orthophoto and territorial LiDAR.
 
     python -m apple3d.site.download            # box in web/site.json -> data/site/
 
@@ -19,7 +19,6 @@ LIDAR = ('https://datacloud.icgc.cat/datacloud/lidar-territorial/laz_unzip/full1
          'lidar-territorial-v3r1-full1km{e}{n}-2021-2023.laz')
 ORTHO = ('https://geoserveis.icgc.cat/servei/catalunya/orto-territorial/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap'
          '&LAYERS=ortofoto_color_vigent&STYLES=&CRS=EPSG:25831&BBOX={x0},{y0},{x1},{y1}&WIDTH={w}&HEIGHT={h}&FORMAT=image/jpeg')
-SIGPAC = 'https://sigpac-hubcloud.es/ogcapi/collections/recintos/items?f=json&limit=2000&bbox={},{},{},{}'
 
 
 def box() -> dict:
@@ -73,13 +72,10 @@ def lidar(b: dict) -> Path:
 
 
 def main() -> None:
-    from pyproj import Transformer
     OUT.mkdir(parents=True, exist_ok=True)
     b = box()
     ortho(b, 0.1, 'ortho.jpg')
     ortho(b, 0.5, 'ortho_far.jpg', margin=600)
-    lon, lat = Transformer.from_crs(25831, 4258, always_xy=True).transform([b['x0'], b['x1']], [b['y0'], b['y1']])
-    get(SIGPAC.format(lon[0], lat[0], lon[1], lat[1]), OUT / 'sigpac.geojson')
     lidar(b)
 
 

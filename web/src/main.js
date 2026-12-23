@@ -39,22 +39,12 @@ async function start() {
   scene.add(cloud.group);
   let thesis = null;
 
-  // ---- parcel, reference positions and skeletons ---------------------------
+  // ---- reference positions and skeletons -----------------------------------
   const flat = (c) => new THREE.MeshBasicNodeMaterial({ color: c });
   const line = (pts, color, width) => {
     const g = new LineGeometry(); g.setPositions(pts.flat());
     return new Line2(g, new THREE.Line2NodeMaterial({ color, linewidth: width, transparent: true, opacity: 0.95 }));
   };
-  const drape = (ring) => {
-    const out = [];
-    for (let i = 0; i < ring.length - 1; i++) {
-      const [a, b] = [ring[i], ring[i + 1]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));
-      for (let k = 0; k < n; k++) { const x = a[0] + ((b[0] - a[0]) * k) / n, z = a[1] + ((b[1] - a[1]) * k) / n; out.push([x, ground.at(x, z) + 0.15, z]); }
-    }
-    return [...out, out[0]];
-  };
-  const plots = new THREE.Group();
-  for (const p of site.plots) if (p.this) plots.add(line(drape(p.ring), 0xffe27a, 2.5));
   const ref = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.035, 3.2), flat(0x1f8fd0), trees.length);
   const placeRef = (k) => {                        // thicker in plan, where a pole is only a dot
     trees.forEach((tree, i) => { const p = tree.reference_pos || tree.pos; ref.setMatrixAt(i, new THREE.Matrix4().makeScale(k, 1, k).setPosition(p[0], p[1] + 1.6, p[2])); });
@@ -67,7 +57,7 @@ async function start() {
   const skel = new THREE.LineSegments(sg, new THREE.LineBasicNodeMaterial({ color: 0xffb35c, depthTest: false, transparent: true }));
   skel.renderOrder = 3; ref.visible = skel.visible = false;
   const sun = new THREE.Group();
-  scene.add(plots, ref, skel, sun);
+  scene.add(ref, skel, sun);
 
   // ---- state; frames are drawn on demand -----------------------------------
   let dirty = 3, selected = 0, mode = 'natural', last = performance.now();
@@ -160,7 +150,7 @@ async function start() {
   document.querySelectorAll('#view button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.v)));
   $('mode').addEventListener('change', (e) => setMode(e.target.value));
   const layer = (id, f) => $(id).addEventListener('change', (e) => { f(e.target.checked); wake(); });
-  layer('s_cloud', (v) => { cloud.group.visible = v; }); layer('s_ref', (v) => { ref.visible = v; }); layer('s_skel', (v) => { skel.visible = v; }); layer('s_plot', (v) => { plots.visible = v; });
+  layer('s_cloud', (v) => { cloud.group.visible = v; }); layer('s_ref', (v) => { ref.visible = v; }); layer('s_skel', (v) => { skel.visible = v; });
   $('s_thesis').addEventListener('change', async (e) => {
     if (e.target.checked && !thesis) {
       thesis = createCloud(site.thesis, await binary(site.thesis.file), { tint: [0.94, 0.33, 0.16], worldSize: 0.025, groundAt: ground.at });

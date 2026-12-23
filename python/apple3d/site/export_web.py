@@ -149,21 +149,10 @@ def main() -> None:
         'campaigns': [{'id': '2024-11-14', 'date': '2024-11-14', 'sensor': 'Ouster OS0-128', 'values': {
             str(t['id']): {**t['features'], 'canopy_volume': t['canopy_volume']} for t in trees['trees']}}]}))
 
-    sig = json.loads((SITE / 'sigpac.geojson').read_text())
-    from pyproj import Transformer
-    to = Transformer.from_crs(4326, 25831, always_xy=True)
-    code = site['sigpac'].split(':')
-    plots = []
-    for f in sig['features']:
-        pr = f['properties']
-        ring = f['geometry']['coordinates'][0] if f['geometry']['type'] == 'Polygon' else f['geometry']['coordinates'][0][0]
-        x, y = to.transform(*np.array(ring)[:, :2].T)
-        this = [str(pr[c]) for c in ('provincia', 'municipio', 'agregado', 'zona', 'poligono', 'parcela', 'recinto')] == code
-        plots.append({'this': this, 'ring': np.column_stack((x - o[0], o[1] - y)).round(2).tolist()})
     (out / 'site.json').write_text(json.dumps({
         **site, 'lonlat': [round(v, 6) for v in lonlat], 'base': base, 'vertical_shift': round(dz, 3),
         'terrain': {'nx': z.shape[1], 'nz': z.shape[0], 'step': STEP, 'x0': b['x0'] - o[0], 'z0': o[1] - b['y1'], 'scale': 0.001},
-        'far_margin': 600, 'cloud': cloud, 'thesis': thesis, 'plots': plots}))
+        'far_margin': 600, 'cloud': cloud, 'thesis': thesis}))
     print(f'cloud {cloud["points"]:,} points ({(out / "cloud.bin").stat().st_size / 1e6:.0f} MB), thesis {thesis["points"]:,}; '
           f'vertical shift {dz:.3f} m')
 

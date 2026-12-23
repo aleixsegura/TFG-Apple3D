@@ -37,7 +37,7 @@ python -m apple3d.reconstruct ouster go --refine --step 2 --range 1 4 --laz
 # 2. Individual trees and their features
 python -m apple3d.trees results/apple3d/ouster_go_refined.npz --reference Viametris.txt
 
-# 3. Orthophoto, terrain and parcel, then the viewer data
+# 3. Orthophoto and terrain, then the viewer data
 python -m apple3d.site.download
 python -m apple3d.site.export_web
 
@@ -52,7 +52,7 @@ Axes: LiDAR x forward, y left, z up; world east, north, up. Heading is clockwise
 
 The generated data is not in the repository. `web/vercel.json` is ready for a deployment, but nothing is published: that needs permission from the data owners. Vercel builds from git would also lack `web/public/data/`, so deploy a local build that includes it.
 
-Orthophoto and terrain (from aerial LiDAR): © ICGC (CC BY 4.0). Parcels: SIGPAC, FEGA.
+Orthophoto and terrain (from aerial LiDAR): © ICGC (CC BY 4.0).
 
 
 ## Data samples

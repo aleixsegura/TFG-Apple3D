@@ -29,7 +29,7 @@ Es la base de todo lo demás. Sin los datos sincronizados, el pipeline y las mé
 |---|---|---|
 | Arreglos de septiembre: rutas, CLI, PROJ, tests | Recogidos en las issues 1 a 8 | Asistencia en el código |
 | Corregir la geometría y las nubes | Aleix | Diagnóstico, código y comprobaciones |
-| Ver los árboles en su sitio real | Aleix, que indicó la finca y pidió la opción de más calidad | Localización de la parcela, datos del ICGC y SIGPAC, y visor, sobre el motor de otro proyecto propio de Aleix |
+| Ver los árboles en su sitio real | Aleix, que indicó la finca y pidió la opción de más calidad | Localización de la parcela, datos del ICGC y visor, sobre el motor de otro proyecto propio de Aleix |
 | Gemelo digital | Aleix marcó la dirección | Simulación de luz, esqueletos y esquema por campañas |
 | World Labs y otras herramientas de IA 3D | Aleix pidió explorarlas | Búsqueda y descarte razonado |
 | Separar las dos etapas en la documentación | Aleix | Redacción |

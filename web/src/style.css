@@ -36,7 +36,6 @@ fieldset { border: 0; margin: 0; padding: 0; }
 #view button { border: 0; background: none; padding: 0 12px; box-shadow: none; }
 #view button[aria-pressed=true] { box-shadow: inset 0 -2px var(--red); }
 #bar > select { border: 0; border-left: 1px solid var(--line); background: #fff; padding: 0 10px; margin-right: 6px; border-radius: 0; }
-.inline { display: flex; align-items: center; gap: 8px; padding: 0 12px; margin-right: auto; }
 
 main { position: relative; min-height: 0; background: #c3d3df; }
 #c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
@@ -62,7 +61,7 @@ td.bad { color: var(--red); }
 tfoot td { color: var(--dim); } tfoot tr:first-child td { border-top: 1px solid var(--line); }
 
 footer { display: flex; align-items: center; gap: 18px; min-height: 26px; padding: 0 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
-footer a { color: var(--ink); } footer small { margin-left: auto; font-size: 11px; }
+footer small { margin-left: auto; font-size: 11px; }
 #scale { display: flex; align-items: center; gap: 6px; min-width: 150px; color: var(--ink); }
 #scale i { height: 5px; border: 1px solid; border-top: 0; }
 #load { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; background: #fff; }
@@ -74,5 +73,4 @@ footer a { color: var(--ink); } footer small { margin-left: auto; font-size: 11p
   #menus details { position: static; } .menu, .menu.wide { left: 0; right: 0; width: auto; } .menu label { min-height: 40px; } .pair { min-height: 44px; }
   #tools button { width: 42px; height: 42px; padding: 11px; } #card { left: 0; width: auto; max-height: 48%; border-left: 0; }
   footer { flex-wrap: wrap; gap: 2px 14px; padding: 4px 12px calc(4px + env(safe-area-inset-bottom)); } footer small { margin: 0; } #stats { display: none; }
-  .inline { order: 7; flex: 1; height: 40px; } .inline input { flex: 1; }
 }

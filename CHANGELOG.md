@@ -8,11 +8,14 @@ Stages are described in [docs/AUTORIA.md](docs/AUTORIA.md).
 - `python/apple3d/`: corrected georeferencing (full rotation, continuous heading, per-point time, sensor latencies), optional GICP refinement, LAZ output with CRS.
 - Automatic tree segmentation, the eight geometric features, canopy volume and an experimental skeleton per tree.
 - Direct light model per tree.
-- `web/`: WebGPU viewer on the real terrain, and a Gaussian splats page with Spark. In English (default), Spanish and Catalan.
+- `web/`: WebGPU viewer on the real terrain. In English (default), Spanish and Catalan.
 - Tests for all of the above.
 
 ### Changed
-- The viewer shows only the measured row. The scanning vehicle, its route and the surroundings are gone, and the menus are redesigned.
+- The viewer shows only the measured row. The scanning vehicle, its route, the surroundings and the SIGPAC parcel are gone, and the menus are redesigned.
+
+### Removed
+- The Gaussian splats page. It drew the same LiDAR points without adding information; see [docs/GEMELO_DIGITAL.md](docs/GEMELO_DIGITAL.md).
 
 ### Fixed
 - Training stakes, grass and loose clumps no longer count as part of the trees. The maximum height error drops from 8.8 % to 3.7 %.
