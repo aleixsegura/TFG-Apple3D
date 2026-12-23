@@ -9,6 +9,52 @@ The system is designed for researchers, engineers, and practitioners working in 
 By integrating LiDAR point clouds with orientation data from the IMU and positioning data from RTK-GNSS, the project implements a pipeline that the result is a georeferenced 3D reconstruction of apple trees.
 
 
+## Two stages: with and without AI
+
+| Stage | What it contains | AI |
+|---|---|---|
+| **1. Bachelor's thesis (2025)**, tag [`v1.0-tfg`](https://github.com/aleixsegura/TFG-Apple3D/tree/v1.0-tfg) | `python/src/`, `c++/`: the pipeline, the CUDA version and the accuracy analysis | **Made without AI** |
+| **2. Extension (since September 2026)** | `python/apple3d/`, `python/tests/`, `web/`: corrected geometry, automatic trees and the web viewer, plus fixes to the thesis code | **AI-assisted** |
+
+- [docs/AUTORIA.md](docs/AUTORIA.md): who did what in each stage (Spanish).
+- [docs/HALLAZGOS.md](docs/HALLAZGOS.md): errors found and before/after figures, including what got worse (Spanish).
+- [docs/GEMELO_DIGITAL.md](docs/GEMELO_DIGITAL.md): digital twin and the 3D AI tools explored (Spanish).
+- [CHANGELOG.md](CHANGELOG.md)
+
+The rest of this README describes stage 1, except the next section.
+
+## Stage 2: corrected clouds, trees and web viewer
+
+The commands run from the project root. The data goes in `data/<sensor>/<track>/`, for example `data/ouster/go/`; the reference features file (`Viametris.txt`) is not public.
+
+```bash
+pip install -r python/requirements-apple3d.txt
+export PYTHONPATH=python
+
+# 1. Corrected cloud, refined by registration, as LAZ in EPSG:25831
+python -m apple3d.reconstruct ouster go --refine --step 2 --range 1 4 --laz
+
+# 2. Individual trees and their features
+python -m apple3d.trees results/apple3d/ouster_go_refined.npz --reference Viametris.txt
+
+# 3. Orthophoto, terrain and parcel, then the viewer data
+python -m apple3d.site.download
+python -m apple3d.site.export_web
+
+# 4. Viewer at http://localhost:8770
+npm --prefix web install
+npm --prefix web run dev
+```
+
+On an M4 Mac the first step takes about 6 minutes, or 20 seconds without `--refine`. The viewer needs a browser with WebGPU, and falls back to WebGL 2.
+
+Axes: LiDAR x forward, y left, z up; world east, north, up. Heading is clockwise from north.
+
+The generated data is not in the repository. `web/vercel.json` is ready for a deployment, but nothing is published: that needs permission from the data owners. Vercel builds from git would also lack `web/public/data/`, so deploy a local build that includes it.
+
+Orthophoto, terrain and aerial LiDAR: © ICGC (CC BY 4.0). Parcels: SIGPAC, FEGA.
+
+
 ## Data samples
 
 The GNSS, IMU, and LiDAR data read by the main program were exported using the script [read_rosbag.py](python/src/read_rosbag.py).
@@ -174,7 +220,7 @@ The tree's geometrical characteristics computed were:
 - **Alt95:** Refers to the height up to the 95th percentile of the tree. That is, points farther away (in height) from the main group of tree points are not considered.
 - **S Chull:** Refers to the cross-sectional area of the convex hull of the points in the section.
 - **S AmpleMax:** Refers to the cross-sectional area measured using the maximum height and maximum width.
-- **S Ample95:** Refers to the cross-sectional area measured using the real distribution of points up to the 90th percentile of the tree. That is, points farther away (in width) from the main group of points are not considered.
+- **S Ample95:** (column `S_Ample90` in the files) Refers to the cross-sectional area measured using the real distribution of points up to the 95th percentile of the tree. That is, points farther away (in width) from the main group of points are not considered.
 - **S reticula005:** Refers to the cross-sectional area calculated using a 5cm × 5cm grid. It sums the area of those cells containing points.
 
 

@@ -1,0 +1,26 @@
+# Changelog
+
+Stages are described in [docs/AUTORIA.md](docs/AUTORIA.md).
+
+## Unreleased: stage 2, AI-assisted
+
+### Added
+- `python/apple3d/`: corrected georeferencing (full rotation, continuous heading, per-point time, sensor latencies), optional GICP refinement, LAZ output with CRS.
+- Automatic tree segmentation, the eight geometric features, canopy volume and an experimental skeleton per tree.
+- Direct light model per tree.
+- `web/`: WebGPU viewer on the real terrain, and a Gaussian splats page with Spark.
+- Tests for all of the above.
+
+### Fixed
+- GNSS files with `lat, lon` columns placed the cloud thousands of kilometres away. The order is now detected in Python and C++ (the C++ reader was tested on its own; the full CUDA program was not built).
+- The integration test had stored that wrong position as its reference.
+
+### Known issues
+- Tree heights are less accurate than in the thesis. See [docs/HALLAZGOS.md](docs/HALLAZGOS.md).
+- The left/right reflection remains in `python/src` and `c++`, kept as the thesis baseline.
+
+## September 2026: stage 2, AI-assisted
+- Fixed blocking bugs, added a command line, reused the PROJ transformer and added the pytest suite.
+
+## v1.0-tfg: stage 1, without AI (2025)
+- Bachelor's thesis as submitted: Python and C++/CUDA pipelines and accuracy analysis.
